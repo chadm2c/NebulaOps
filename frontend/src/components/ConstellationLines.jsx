@@ -1,13 +1,13 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Html } from '@react-three/drei'
 import * as THREE from 'three'
 
 function ConstellationLines({ containers, clusters }) {
-  const { lines, labels } = useMemo(() => {
+  const { geometry, labels } = useMemo(() => {
     const linePoints = []
     const clusterLabels = []
     
-    if (!clusters || !containers) return { lines: [], labels: [] }
+    if (!clusters || !containers) return { geometry: null, labels: [] }
     
     const containerMap = {}
     containers.forEach(c => {
@@ -47,22 +47,31 @@ function ConstellationLines({ containers, clusters }) {
       }
     })
     
-    return { lines: linePoints, labels: clusterLabels }
+    if (linePoints.length === 0) return { geometry: null, labels: clusterLabels }
+
+    const positions = new Float32Array(linePoints.length * 3)
+    linePoints.forEach((point, i) => {
+      positions[i * 3] = point.x
+      positions[i * 3 + 1] = point.y
+      positions[i * 3 + 2] = point.z
+    })
+
+    const constellation = new THREE.BufferGeometry()
+    constellation.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+
+    return { geometry: constellation, labels: clusterLabels }
   }, [containers, clusters])
+
+  useEffect(() => {
+    if (!geometry) return
+    return () => geometry.dispose()
+  }, [geometry])
 
   return (
     <group>
       {/* Constellation Lines */}
-      {lines.length > 0 && (
-        <lineSegments>
-          <bufferGeometry>
-            <bufferAttribute
-              attach="attributes-position"
-              count={lines.length}
-              array={new Float32Array(lines.flatMap(p => [p.x, p.y, p.z]))}
-              itemSize={3}
-            />
-          </bufferGeometry>
+      {geometry && (
+        <lineSegments geometry={geometry}>
           <lineBasicMaterial color="#8a2be2" transparent opacity={0.3} />
         </lineSegments>
       )}

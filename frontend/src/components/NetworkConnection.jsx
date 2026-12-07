@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
@@ -37,7 +37,7 @@ const networkFragmentShader = `
 function NetworkConnection({ containers }) {
   const linesRef = useRef()
   
-  const { positions, progresses } = useMemo(() => {
+  const geometry = useMemo(() => {
     const networkGroups = {}
     
     containers.forEach((container) => {
@@ -77,12 +77,19 @@ function NetworkConnection({ containers }) {
       }
     })
     
-    return {
-      positions: new Float32Array(allPositions),
-      progresses: new Float32Array(allProgresses)
-    }
+    if (allPositions.length === 0) return null
+
+    const lines = new THREE.BufferGeometry()
+    lines.setAttribute('position', new THREE.BufferAttribute(new Float32Array(allPositions), 3))
+    lines.setAttribute('aProgress', new THREE.BufferAttribute(new Float32Array(allProgresses), 1))
+    return lines
   }, [containers])
   
+  useEffect(() => {
+    if (!geometry) return
+    return () => geometry.dispose()
+  }, [geometry])
+
   const uniforms = useMemo(() => ({
     uColor: { value: new THREE.Color('#00ffff') },
     uTime: { value: 0 }
@@ -94,24 +101,10 @@ function NetworkConnection({ containers }) {
     }
   })
   
-  if (positions.length === 0) return null
+  if (!geometry) return null
   
   return (
-    <lineSegments ref={linesRef}>
-      <bufferGeometry>
-        <bufferAttribute
-          attach="attributes-position"
-          count={positions.length / 3}
-          array={positions}
-          itemSize={3}
-        />
-        <bufferAttribute
-          attach="attributes-aProgress"
-          count={progresses.length}
-          array={progresses}
-          itemSize={1}
-        />
-      </bufferGeometry>
+    <lineSegments ref={linesRef} geometry={geometry}>
       <shaderMaterial
         vertexShader={networkVertexShader}
         fragmentShader={networkFragmentShader}
