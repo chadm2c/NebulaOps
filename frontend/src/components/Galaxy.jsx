@@ -1,4 +1,4 @@
-import { useRef, useMemo, useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import ContainerStar from './ContainerStar'
 import DataComet from './DataComet'
@@ -8,18 +8,9 @@ import AICopilotDrone from './AICopilotDrone'
 
 function Galaxy({ containers, onSelect, selectedId, onOpenBridge, clusters, incidents, aiInsight, onCopilotClick, isChatOpen }) {
   const groupRef = useRef()
-  const positionsRef = useRef({})
   const [comets, setComets] = useState([])
   const cometIdRef = useRef(0)
   const lastSpawnRef = useRef(0)
-
-  useEffect(() => {
-    containers.forEach((container) => {
-      if (container.position) {
-        positionsRef.current[container.id] = container.position
-      }
-    })
-  }, [containers])
 
   useFrame((state) => {
     if (groupRef.current) {
@@ -42,8 +33,8 @@ function Galaxy({ containers, onSelect, selectedId, onOpenBridge, clusters, inci
         const c1 = connectedContainers[idx1]
         const c2 = connectedContainers[idx2]
         
-        const pos1 = positionsRef.current[c1.id] || c1.position
-        const pos2 = positionsRef.current[c2.id] || c2.position
+        const pos1 = c1.position
+        const pos2 = c2.position
         
         if (pos1 && pos2) {
           const colors = ['#00ffff', '#ff00ff', '#ffff00', '#00ff88', '#ff8800']
@@ -74,7 +65,7 @@ function Galaxy({ containers, onSelect, selectedId, onOpenBridge, clusters, inci
       <AICopilotDrone insight={aiInsight} onClick={onCopilotClick} isChatOpen={isChatOpen} />
       
       {containers.map((container, index) => {
-        const pos = positionsRef.current[container.id] || container.position || {
+        const pos = container.position || {
           x: Math.cos((index / Math.max(containers.length, 1)) * Math.PI * 2) * 8,
           y: (index % 5) * 2 - 4,
           z: Math.sin((index / Math.max(containers.length, 1)) * Math.PI * 2) * 8
